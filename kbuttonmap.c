@@ -10,7 +10,7 @@
 
 #define PRGM_NAME "kbuttonmap"
 
-#define MAX_KEYCODE 1024
+#define MAX_LEN 1024
 
 // default config file path
 #define CONFIG_PATH "/mnt/us/keyfilter.conf"
@@ -19,6 +19,17 @@
 
 #define INPUT_TEQ_KEYPAD "/dev/input/event0"
 #define INPUT_FIVEWAY "/dev/input/event1"
+
+// key scan codes
+
+#define SCANCODE_LEFT_PAGE_PREV 4
+#define SCANCODE_LEFT_PAGE_NEXT 5
+#define SCANCODE_RIGHT_PAGE_PREV 2
+#define SCANCODE_RIGHT_PAGE_NEXT 3
+#define SCANCODE_BACK 7
+#define SCANCODE_KEYB 0
+#define SCANCODE_MENU 1
+#define SCANCODE_HOME 6
 
 // key codes
 
@@ -32,56 +43,78 @@
 #define KEYCODE_HOME 102
 
 // meta key codes
-#define KEYCODE_META_START 4
-#define KEYCODE_META_END 0
+#define KEYCODE_RESERVED 0
+
+typedef struct {
+  unsigned int scancode;
+  unsigned int keycode;
+} keymap_item;
 
 /**
- * Array of boolean bit switches. Index is keycode.
+ * List of source scan codes and target key codes.
  */
-static unsigned char blocked[MAX_KEYCODE];
+static keymap_item keymap[MAX_LEN];
+static unsigned int keymap_len = 0;
+
+static int parse_u32(const char *s, unsigned int *out) {
+  char *end = NULL;
+  errno = 0;
+  unsigned long v = strtoul(s, &end, 0); // accepts 0x.. or decimal
+  if (errno || end == s || *end != '\0' || v > 0xFFFFFFFFUL) return -1;
+  *out = (unsigned int) v;
+  return 0;
+}
+
 /**
- * Update `blocked` for each bit switch index in given config file path.
+ * Update `keymap` for each `scancode=keycode` in the given config file path.
  */
-static void load_blocklist(const char *path)
+static void load_keymap(const char *path)
 {
   FILE *f = fopen(path, "r");
   if (!f)
   {
-    fprintf(stderr, "No config at %s (ok). Using empty blocklist.\n", path);
+    printf("No config at %s (ok). Using empty blocklist.\n", path);
     return;
   }
 
   char line[256];
   while (fgets(line, sizeof(line), f))
   {
-    // strip comments
+    // skip comments
     char *hash = strchr(line, '#');
-    if (hash) *hash = '\0';
+    if (hash) continue;
 
-    // parse integer
-    char *end = NULL;
-    long code = strtol(line, &end, 10);
+    // parse line of integers with `=` delimiter
+    char scanstr[128];
+    char keystr[128];
+    if (!(sscanf(line, "%127[^=]=%127s", &scanstr, &keystr) == 2)) {
+      printf("keymap parse fail line=%s", line);
+    }
 
-    if (end == line) continue; // no number
+    unsigned int scancode;
+    unsigned int keycode;
+    if (parse_u32(scanstr, &scancode) < 0) {
+      char err_msg[64];
+      snprintf(err_msg, sizeof(err_msg), "scan code parse fail of %s", scanstr);
+      perror(err_msg);
+    }
+    if (parse_u32(keystr, &keycode) < 0) {
+      char err_msg[64];
+      snprintf(err_msg, sizeof(err_msg), "key code parse fail of %s", keystr);
+      perror(err_msg);
+    }
 
-    if (code >= 0 && code < MAX_KEYCODE) blocked[code] = 1;
+    keymap[keymap_len++] = (keymap_item){
+      scancode,
+      keycode
+    };
   }
 
   fclose(f);
 }
 
 /**
- * Whether given key code is blocked.
- */
-static int is_blocked(unsigned int code)
-{
-  return (code < MAX_KEYCODE) ? blocked[code] : 0;
-}
-
-/**
- * Create virtual input device that receives the non captured source input events. 
- * 
- * **DEPRECATED** Input events are instead remapped through same physical input device.
+ * Create virtual input device that receives the filtered source input events.
  */
 static int setup_uinput_keyboard(void)
 {
@@ -139,15 +172,6 @@ static int write_ev(int fd, const struct input_event *ev)
   return (n == (ssize_t)sizeof(*ev)) ? 0 : -1;
 }
 
-static int parse_u32(const char *s, unsigned int *out) {
-  char *end = NULL;
-  errno = 0;
-  unsigned long v = strtoul(s, &end, 0); // accepts 0x.. or decimal
-  if (errno || end == s || *end != '\0' || v > 0xFFFFFFFFUL) return -1;
-  *out = (unsigned int) v;
-  return 0;
-}
-
 static int get_keycode(int fd, unsigned int scancode, unsigned int *keycode_out) {
   int map[2];
   map[0] = (int)scancode;
@@ -173,46 +197,71 @@ int main(int argc, char **argv)
   int arg_idx = 1;
 
   /**
-   * Whether to capture uinput events.
+   * Whether to capture all uinput events and pipe to a virtual device.
    */
-  int capture = 1;
-  if (argc >= arg_idx && strcmp(argv[arg_idx], "--") == 0) {
+  int pipe_to_virtual_device = 1;
+  if (argc >= arg_idx && strcmp(argv[arg_idx], "--pipe") == 0) {
     arg_idx++;
-    fprintf(stderr, "disable capture-event\n");
-    capture = 0;
+    printf("enable pipe to virtual device\n");
+    pipe_to_virtual_device = 0;
   }
 
   // verbose mode
   int verbose = 0;
   if (argc >= arg_idx && strcmp(argv[arg_idx], "--verbose") == 0) {
     arg_idx++;
-    fprintf(stderr, "log all events\n");
+    printf("log all events\n");
     verbose = 1;
   }
 
-  // input device
+  // source input device
   const char *src = (argc > arg_idx) ? argv[arg_idx++] : INPUT_TEQ_KEYPAD;
   // path to config file
   const char *cfg = (argc > arg_idx) ? argv[arg_idx++] : CONFIG_PATH;
 
-  load_blocklist(cfg);
+  // define keymap
+  load_keymap(cfg);
 
+  // open source input device
   int sfd = open(src, O_RDONLY);
   if (sfd < 0)
   {
-    perror("open source");
+    perror("open source input device");
     return 1;
   }
 
-  if (ioctl(sfd, EVIOCGRAB, &capture) < 0)
+  // default keymap
+  if (keymap_len == 0) {
+    unsigned int scan=SCANCODE_MENU, ink=KEYCODE_MENU, outk=KEYCODE_MENU;
+    printf("default keymap: menu %x=[%u -> %u]\n", SCANCODE_MENU, ink, outk);
+    if (set_keycode(sfd, scan, outk) < 0) { perror("EVIOCSKEYCODE"); close(sfd); return 1; }
+  }
+
+  // apply keymap to input device
+  for (unsigned int idx=0; idx < keymap_len; idx++) {
+    const keymap_item kmi = keymap[idx];
+    unsigned int source_keycode;
+    if (get_keycode(sfd, kmi.scancode, &source_keycode) < 0) { perror("EVIOCGKEYCODE"); close(sfd); return 1; }
+    if (set_keycode(sfd, kmi.scancode, kmi.keycode) < 0) { perror("EVIOCSKEYCODE"); close(sfd); return 1; }
+
+    if (verbose) {
+      printf("map scancode 0x%x=[%u -> %u]\n", kmi.scancode, source_keycode, kmi.keycode);
+    }
+  }
+
+  if (!pipe_to_virtual_device) return 0;
+
+  // pipe to virtual device
+  if (ioctl(sfd, EVIOCGRAB, &pipe_to_virtual_device) < 0)
   {
     perror("EVIOCGRAB");
-    fprintf(stderr, "continue without capture (may not actually disable keys).\n");
+    printf("continue without capture (may not actually disable keys).\n");
   }
 
   int ufd = setup_uinput_keyboard();
   if (ufd < 0) return 1;
 
+  /* // TODO fix pipe to virtual device
   struct input_event ev;
   while (1)
   {
@@ -230,9 +279,7 @@ int main(int argc, char **argv)
     // what is this scenario?
     if (r != (ssize_t)sizeof(ev)) {
       if (verbose) {
-        char skip_msg[64];
-        snprintf(skip_msg, sizeof(skip_msg), "skip uinput of unknown structure type=%u code=%u\n", ev.type, ev.code);
-        fprintf(stderr, skip_msg);
+        printf("skip uinput of unknown structure type=%u code=%u\n", ev.type, ev.code);
       }
       continue;
     }
@@ -241,9 +288,7 @@ int main(int argc, char **argv)
     {
       // capture event
       if (verbose) {
-        char capture_msg[64];
-        snprintf(capture_msg, sizeof(capture_msg), "capture uinput event code=%u\n", ev.code);
-        fprintf(stderr, capture_msg);
+        printf("capture uinput event code=%u\n", ev.code);
       }
       continue;
     }
@@ -253,18 +298,16 @@ int main(int argc, char **argv)
     {
       // echo fail
       char err_msg[64];
-      snprintf(err_msg, sizeof(err_msg), "failed to echo uinput event code=%u", ev.code);
-      perror(err_msg);
+      printf("failed to echo uinput event code=%u", ev.code);
       break;
     }
     else if (verbose)
     {
       // echo pass
-      char write_msg[64];
-      snprintf(write_msg, sizeof(write_msg), "echo uinput event code=%u\n", ev.code);
-      fprintf(stderr, write_msg);
+      printf("echo uinput event code=%u\n", ev.code);
     }
   }
+  */
 
   // clean resources
   ioctl(ufd, UI_DEV_DESTROY);
