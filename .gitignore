@@ -1,0 +1,7 @@
+/build/
+/dist/
+/local/
+/lib/
+*.class
+/.vscode/
+.DS_Store
