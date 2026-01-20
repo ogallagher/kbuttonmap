@@ -13,7 +13,7 @@
 #define MAX_LEN 1024
 
 // default config file path
-#define CONFIG_PATH "/mnt/us/keyfilter.conf"
+#define CONFIG_PATH "/mnt/us/kbuttonmap.conf"
 
 // input devices
 
@@ -200,7 +200,7 @@ int main(int argc, char **argv)
    * Whether to capture all uinput events and pipe to a virtual device.
    */
   int pipe_to_virtual_device = 1;
-  if (argc >= arg_idx && strcmp(argv[arg_idx], "--pipe") == 0) {
+  if (argc > arg_idx && strcmp(argv[arg_idx], "--pipe") == 0) {
     arg_idx++;
     printf("enable pipe to virtual device\n");
     pipe_to_virtual_device = 0;
@@ -208,7 +208,7 @@ int main(int argc, char **argv)
 
   // verbose mode
   int verbose = 0;
-  if (argc >= arg_idx && strcmp(argv[arg_idx], "--verbose") == 0) {
+  if (argc > arg_idx && strcmp(argv[arg_idx], "--verbose") == 0) {
     arg_idx++;
     printf("log all events\n");
     verbose = 1;
