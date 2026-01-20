@@ -17,7 +17,13 @@
 
 // input devices
 
+/**
+ * Tequila keypad. Does emit scan codes that can be remapped to custom key codes.
+ */
 #define INPUT_TEQ_KEYPAD "/dev/input/event0"
+/**
+ * Fiveway d-pad. Does **not** emit scan codes that can be remapped to custom key codes.
+ */
 #define INPUT_FIVEWAY "/dev/input/event1"
 
 // key scan codes
@@ -51,10 +57,25 @@ typedef struct {
 } keymap_item;
 
 /**
- * List of source scan codes and target key codes.
+ * List of custom source scan codes and target key codes.
  */
 static keymap_item keymap[MAX_LEN];
 static unsigned int keymap_len = 0;
+
+#define DEFAULT_KEYMAP_LEN 8
+/**
+ * List of default source scan codes and target key codes.
+ */
+static const keymap_item default_keymap[DEFAULT_KEYMAP_LEN] = {
+  { SCANCODE_LEFT_PAGE_PREV, KEYCODE_LEFT_PAGE_PREV },
+  { SCANCODE_LEFT_PAGE_NEXT, KEYCODE_LEFT_PAGE_NEXT },
+  { SCANCODE_RIGHT_PAGE_PREV, KEYCODE_RIGHT_PAGE_PREV },
+  { SCANCODE_RIGHT_PAGE_NEXT, KEYCODE_RIGHT_PAGE_NEXT },
+  { SCANCODE_BACK, KEYCODE_BACK },
+  { SCANCODE_KEYB, KEYCODE_KEYB },
+  { SCANCODE_MENU, KEYCODE_MENU },
+  { SCANCODE_HOME, KEYCODE_HOME },
+};
 
 static int parse_u32(const char *s, unsigned int *out) {
   char *end = NULL;
@@ -68,8 +89,7 @@ static int parse_u32(const char *s, unsigned int *out) {
 /**
  * Update `keymap` for each `scancode=keycode` in the given config file path.
  */
-static void load_keymap(const char *path)
-{
+static void load_keymap(const char *path) {
   FILE *f = fopen(path, "r");
   if (!f)
   {
@@ -116,8 +136,7 @@ static void load_keymap(const char *path)
 /**
  * Create virtual input device that receives the filtered source input events.
  */
-static int setup_uinput_keyboard(void)
-{
+static int setup_uinput_keyboard(void) {
   int ufd = open("/dev/uinput", O_WRONLY | O_NONBLOCK);
   if (ufd < 0) ufd = open("/dev/input/uinput", O_WRONLY | O_NONBLOCK);
   if (ufd < 0)
@@ -166,8 +185,7 @@ static int setup_uinput_keyboard(void)
   return ufd;
 }
 
-static int write_ev(int fd, const struct input_event *ev)
-{
+static int write_ev(int fd, const struct input_event *ev) {
   ssize_t n = write(fd, ev, sizeof(*ev));
   return (n == (ssize_t)sizeof(*ev)) ? 0 : -1;
 }
@@ -189,8 +207,27 @@ static int set_keycode(int fd, unsigned int scancode, unsigned int keycode) {
   return 0;
 }
 
-int main(int argc, char **argv)
-{
+static int apply_keymap(int fd, const keymap_item *_keymap, unsigned int len, int verbose) {
+  const keymap_item *it = _keymap;
+  for (unsigned int idx = 0; idx < len; idx++, it++) {
+    unsigned int source_keycode;
+    if (get_keycode(fd, it->scancode, &source_keycode) < 0) {
+      perror("EVIOCGKEYCODE");
+      return -1;
+    }
+    if (set_keycode(fd, it->scancode, it->keycode) < 0) {
+      perror("EVIOCSKEYCODE");
+      return -1;
+    }
+
+    if (verbose) {
+      printf("map scancode 0x%x=[%u -> %u]\n", it->scancode, source_keycode, it->keycode);
+    }
+  }
+  return 0;
+}
+
+int main(int argc, char **argv) {
   /**
    * Index of next command argument to parse.
    */
@@ -224,36 +261,29 @@ int main(int argc, char **argv)
 
   // open source input device
   int sfd = open(src, O_RDONLY);
-  if (sfd < 0)
-  {
+  if (sfd < 0) {
     perror("open source input device");
     return 1;
   }
 
-  // default keymap
-  if (keymap_len == 0) {
-    unsigned int scan=SCANCODE_MENU, ink=KEYCODE_MENU, outk=KEYCODE_MENU;
-    printf("default keymap: menu %x=[%u -> %u]\n", SCANCODE_MENU, ink, outk);
-    if (set_keycode(sfd, scan, outk) < 0) { perror("EVIOCSKEYCODE"); close(sfd); return 1; }
+  // apply default keymap
+  printf("set default keymap\n");
+  if (apply_keymap(sfd, default_keymap, DEFAULT_KEYMAP_LEN, verbose) < 0) {
+    close(sfd);
+    return 1;
   }
 
-  // apply keymap to input device
-  for (unsigned int idx=0; idx < keymap_len; idx++) {
-    const keymap_item kmi = keymap[idx];
-    unsigned int source_keycode;
-    if (get_keycode(sfd, kmi.scancode, &source_keycode) < 0) { perror("EVIOCGKEYCODE"); close(sfd); return 1; }
-    if (set_keycode(sfd, kmi.scancode, kmi.keycode) < 0) { perror("EVIOCSKEYCODE"); close(sfd); return 1; }
-
-    if (verbose) {
-      printf("map scancode 0x%x=[%u -> %u]\n", kmi.scancode, source_keycode, kmi.keycode);
-    }
+  // apply custom keymap to input device
+  printf("set custom keymap\n");
+  if (apply_keymap(sfd, keymap, keymap_len, verbose) < 0) {
+    close(sfd);
+    return 1;
   }
 
   if (!pipe_to_virtual_device) return 0;
 
   // pipe to virtual device
-  if (ioctl(sfd, EVIOCGRAB, &pipe_to_virtual_device) < 0)
-  {
+  if (ioctl(sfd, EVIOCGRAB, &pipe_to_virtual_device) < 0) {
     perror("EVIOCGRAB");
     printf("continue without capture (may not actually disable keys).\n");
   }

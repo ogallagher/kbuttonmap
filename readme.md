@@ -80,6 +80,25 @@ evtest /dev/input/event0
 ```
 
 ```txt
+Input driver version is 1.0.0
+Input device ID: bus 0x19 vendor 0x0 product 0x0 version 0x0
+Input device name: "tequila-keypad"
+Supported events:
+  Event type 0 (Sync)
+  Event type 1 (Key)
+    Event code 0 (Reserved)
+    Event code 29 (LeftControl)
+    Event code 102 (Home)
+    Event code 109 (PageDown)
+    Event code 139 (Menu)
+    Event code 158 (Back)
+    Event code 191 (F21)
+    Event code 193 (F23)
+  Event type 4 (Misc)
+    Event code 4 (ScanCode)
+```
+
+```txt
 # left page-prev
 Event: time 1768760694.701156, type 4 (Misc), code 4 (ScanCode), value 04
 Event: time 1768760694.701297, type 1 (Key), code 193 (F23), value 1
@@ -143,6 +162,42 @@ Event: time 1768760945.637586, type 1 (Key), code 102 (Home), value 0
 ```shell
 # view input events for device 1 "fiveway"
 evtest /dev/input/event1
+```
+
+```txt
+Input driver version is 1.0.0
+Input device ID: bus 0x19 vendor 0x0 product 0x0 version 0x0
+Input device name: "fiveway"
+Supported events:
+  Event type 0 (Sync)
+  Event type 1 (Key)
+    Event code 103 (Up)
+    Event code 105 (Left)
+    Event code 106 (Right)
+    Event code 108 (Down)
+    Event code 194 (F24)
+```
+
+```txt
+# up
+Event: time 1768948849.751367, type 1 (Key), code 103 (Up), value 1
+Event: time 1768948849.944718, type 1 (Key), code 103 (Up), value 0
+
+# right
+Event: time 1768948853.330028, type 1 (Key), code 106 (Right), value 1
+Event: time 1768948853.542545, type 1 (Key), code 106 (Right), value 0
+
+# down
+Event: time 1768948858.075495, type 1 (Key), code 108 (Down), value 1
+Event: time 1768948858.264666, type 1 (Key), code 108 (Down), value 0
+
+# left
+Event: time 1768948872.051559, type 1 (Key), code 105 (Left), value 1
+Event: time 1768948872.251379, type 1 (Key), code 105 (Left), value 0
+
+# center
+Event: time 1768948875.462248, type 1 (Key), code 194 (F24), value 1
+Event: time 1768948875.642284, type 1 (Key), code 194 (F24), value 0
 ```
 
 ### `volume`
