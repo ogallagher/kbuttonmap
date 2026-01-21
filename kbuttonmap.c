@@ -251,10 +251,10 @@ int main(int argc, char **argv) {
     verbose = 1;
   }
 
-  // source input device
-  const char *src = (argc > arg_idx) ? argv[arg_idx++] : INPUT_TEQ_KEYPAD;
   // path to config file
   const char *cfg = (argc > arg_idx) ? argv[arg_idx++] : CONFIG_PATH;
+  // source input device
+  const char *src = (argc > arg_idx) ? argv[arg_idx++] : INPUT_TEQ_KEYPAD;
 
   // define keymap
   load_keymap(cfg);

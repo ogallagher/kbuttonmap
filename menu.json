@@ -1,0 +1,116 @@
+{
+  "items": [
+    {
+      "name": "kbuttonmap",
+      "items": [
+        {
+          "name": "reset button maps",
+          "action": "/mnt/us/extensions/kual-kbuttonmap/bin/kbuttonmap empty",
+          "exitmenu": true
+        },
+
+        {
+          "name": "left-page-prev off",
+          "action": "/mnt/us/extensions/kual-kbuttonmap/bin/kbuttonmap /mnt/us/extensions/kual-kbuttonmap/res/l-pp-0.txt",
+          "exitmenu": false,
+          "status": false
+        },
+        {
+          "name": "left-page-prev on",
+          "action": "/mnt/us/extensions/kual-kbuttonmap/bin/kbuttonmap /mnt/us/extensions/kual-kbuttonmap/res/l-pp-1.txt",
+          "exitmenu": false,
+          "status": false
+        },
+        {
+          "name": "left-page-next off",
+          "action": "/mnt/us/extensions/kual-kbuttonmap/bin/kbuttonmap /mnt/us/extensions/kual-kbuttonmap/res/l-pn-0.txt",
+          "exitmenu": false,
+          "status": false
+        },
+        {
+          "name": "left-page-next on",
+          "action": "/mnt/us/extensions/kual-kbuttonmap/bin/kbuttonmap /mnt/us/extensions/kual-kbuttonmap/res/l-pn-1.txt",
+          "exitmenu": false,
+          "status": false
+        },
+        
+        {
+          "name": "right-page-prev off",
+          "action": "/mnt/us/extensions/kual-kbuttonmap/bin/kbuttonmap /mnt/us/extensions/kual-kbuttonmap/res/r-pp-0.txt",
+          "exitmenu": false,
+          "status": false
+        },
+        {
+          "name": "right-page-prev on",
+          "action": "/mnt/us/extensions/kual-kbuttonmap/bin/kbuttonmap /mnt/us/extensions/kual-kbuttonmap/res/r-pp-1.txt",
+          "exitmenu": false,
+          "status": false
+        },
+        {
+          "name": "right-page-next off",
+          "action": "/mnt/us/extensions/kual-kbuttonmap/bin/kbuttonmap /mnt/us/extensions/kual-kbuttonmap/res/r-pn-0.txt",
+          "exitmenu": false,
+          "status": false
+        },
+        {
+          "name": "right-page-next on",
+          "action": "/mnt/us/extensions/kual-kbuttonmap/bin/kbuttonmap /mnt/us/extensions/kual-kbuttonmap/res/r-pn-1.txt",
+          "exitmenu": false,
+          "status": false
+        },
+        
+        {
+          "name": "back off",
+          "action": "/mnt/us/extensions/kual-kbuttonmap/bin/kbuttonmap /mnt/us/extensions/kual-kbuttonmap/res/bk-0.txt",
+          "exitmenu": false,
+          "status": false
+        },
+        {
+          "name": "back on",
+          "action": "/mnt/us/extensions/kual-kbuttonmap/bin/kbuttonmap /mnt/us/extensions/kual-kbuttonmap/res/bk-1.txt",
+          "exitmenu": false,
+          "status": false
+        },
+
+        {
+          "name": "keyboard off",
+          "action": "/mnt/us/extensions/kual-kbuttonmap/bin/kbuttonmap /mnt/us/extensions/kual-kbuttonmap/res/kb-0.txt",
+          "exitmenu": false,
+          "status": false
+        },
+        {
+          "name": "keyboard on",
+          "action": "/mnt/us/extensions/kual-kbuttonmap/bin/kbuttonmap /mnt/us/extensions/kual-kbuttonmap/res/kb-1.txt",
+          "exitmenu": false,
+          "status": false
+        },
+
+        {
+          "name": "menu off",
+          "action": "/mnt/us/extensions/kual-kbuttonmap/bin/kbuttonmap /mnt/us/extensions/kual-kbuttonmap/res/me-0.txt",
+          "exitmenu": false,
+          "status": false
+        },
+        {
+          "name": "menu on",
+          "action": "/mnt/us/extensions/kual-kbuttonmap/bin/kbuttonmap /mnt/us/extensions/kual-kbuttonmap/res/me-1.txt",
+          "exitmenu": false,
+          "status": false
+        },
+
+        {
+          "name": "home off",
+          "action": "/mnt/us/extensions/kual-kbuttonmap/bin/kbuttonmap /mnt/us/extensions/kual-kbuttonmap/res/hm-0.txt",
+          "exitmenu": false,
+          "status": false
+        },
+        {
+          "name": "home on",
+          "action": "/mnt/us/extensions/kual-kbuttonmap/bin/kbuttonmap /mnt/us/extensions/kual-kbuttonmap/res/hm-1.txt",
+          "exitmenu": false,
+          "status": false
+        }
+      ]
+    }
+  ]
+}
